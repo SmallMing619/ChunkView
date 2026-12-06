@@ -1,0 +1,8 @@
+# 有這個權限的人不受限制（預設連 OP 都沒有，要自己用權限插件給）
+bypass-permission: chunkview.bypass
+
+# 每幾 tick 檢查一次要藏哪些生物、玩家、掉落物
+check-interval-ticks: 4
+
+# 檢查範圍（格）
+entity-radius: 128

@@ -1,0 +1,9 @@
+name: ChunkView
+version: 1.0.0
+main: com.chunkview.ChunkViewPlugin
+api-version: '26.3'
+depend: [packetevents]
+permissions:
+  chunkview.bypass:
+    description: 不受單區塊視野限制，看得到所有區塊
+    default: false
