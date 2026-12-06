@@ -27,7 +27,7 @@ public class ChunkViewPlugin extends JavaPlugin implements Listener {
   public static final long BYPASS = Long.MIN_VALUE;
 
   private final Map<UUID, Long> chunks = new ConcurrentHashMap<>();
-  private final AtomicInteger debugLeft = new AtomicInteger(60);
+  private final AtomicInteger debugLeft = new AtomicInteger(40);
   private String bypassPermission;
   private int radius;
 
@@ -42,7 +42,6 @@ public class ChunkViewPlugin extends JavaPlugin implements Listener {
     return chunks.get(id);
   }
 
-  /** 還沒有紀錄時，用玩家目前位置推算所在區塊 */
   public Long guessChunk(UUID id) {
     Player p = Bukkit.getPlayer(id);
     if (p == null) return null;
@@ -105,17 +104,22 @@ public class ChunkViewPlugin extends JavaPlugin implements Listener {
       Long now = chunks.get(id);
       if (now == null || now != k) return;
 
+      // 插件中途載入時：太遠的真區塊叫客戶端丟掉
       if (purge) {
         for (int dx = -12; dx <= 12; dx++)
           for (int dz = -12; dz <= 12; dz++)
-            if (dx != 0 || dz != 0) unload(p, cx + dx, cz + dz);
+            if (Math.max(Math.abs(dx), Math.abs(dz)) > 1) unload(p, cx + dx, cz + dz);
       }
 
-      boolean ok = w.refreshChunk(cx, cz);
-      debug("重送區塊(" + cx + "," + cz + ") 結果=" + ok);
+      // 腳下的區塊重送真的，周圍一圈重送成空氣
+      for (int dx = -1; dx <= 1; dx++)
+        for (int dz = -1; dz <= 1; dz++)
+          w.refreshChunk(cx + dx, cz + dz);
 
-      if (old != null && old != BYPASS && old != k) {
-        unload(p, keyX(old), keyZ(old));
+      // 舊區塊如果不在周圍一圈裡（例如傳送），叫客戶端丟掉
+      if (old != null && old != BYPASS) {
+        int ox = keyX(old), oz = keyZ(old);
+        if (Math.max(Math.abs(ox - cx), Math.abs(oz - cz)) > 1) unload(p, ox, oz);
       }
     }, delay);
   }
@@ -141,17 +145,17 @@ public class ChunkViewPlugin extends JavaPlugin implements Listener {
 
   @EventHandler
   public void onJoin(PlayerJoinEvent e) {
-    track(e.getPlayer(), e.getPlayer().getLocation(), true, 10, true);
+    track(e.getPlayer(), e.getPlayer().getLocation(), true, 10, false);
   }
 
   @EventHandler
   public void onRespawn(PlayerRespawnEvent e) {
-    track(e.getPlayer(), e.getRespawnLocation(), true, 10, true);
+    track(e.getPlayer(), e.getRespawnLocation(), true, 10, false);
   }
 
   @EventHandler
   public void onWorldChange(PlayerChangedWorldEvent e) {
-    track(e.getPlayer(), e.getPlayer().getLocation(), true, 5, true);
+    track(e.getPlayer(), e.getPlayer().getLocation(), true, 5, false);
   }
 
   @EventHandler
